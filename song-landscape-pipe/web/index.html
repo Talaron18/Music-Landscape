@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Song landscape</title>
+<meta name="claude:search" content="A listening test page. A person gives it a song, writes down what they picture, then sees the song drawn as a row of hills whose height is its energy, with a story told part by part, and rates how well the story fits. Bold blue sky, pink hills, yellow sun. Also: music to story, song visualiser, music image test.">
+<style>
+@font-face{font-family:Familjen;src:url(title.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;--sky:light-dark(#2447e5,#101a5c);--far:light-dark(#4767f2,#1b2878);--mid:light-dark(#7d93fa,#2c3b99);--h0:light-dark(#ffc4da,#a8648a);--h1:light-dark(#ff5c93,#e0487f);--sun:#ffd60a;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#10163d,#eef0ff);--soft:light-dark(#565d86,#aab1dc);--line:light-dark(#d5d9ee,#2b3470);--sel:light-dark(#fff3b0,#2a2f63);--bad:light-dark(#b4133f,#ff8fab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.now{font-family:Familjen,"Hiragino Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-weight:700;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.06}h2{font-size:clamp(22px,3vw,30px);line-height:1.2}
+p{margin:0}button,input,textarea,select{font:inherit;color:inherit}
+.in{width:min(1160px,100% - 32px);margin-inline:auto}
+#sky{background:var(--sky);color:#fff}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}
+header b{font-size:15px}
+#langs{display:flex;gap:4px}#langs button{background:none;border:0;min-height:44px;padding:0 10px;color:#fff;cursor:pointer;border-radius:8px}#langs button[aria-pressed=true]{background:#ffffff2b;font-weight:700}
+#top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 56px;align-items:end;padding-block:clamp(16px,4vw,48px) 20px}
+#top>div:first-child p{margin-top:16px;max-width:44ch;font-size:17px}
+#drop{display:grid;gap:12px;background:var(--bg);color:var(--ink);border-radius:18px;padding:20px}
+#pick{display:grid;place-items:center;text-align:center;gap:2px;min-height:112px;border:2px dashed var(--h1);border-radius:12px;cursor:pointer;padding:14px}
+#pick.over{background:var(--sel)}#pick b{font-size:18px}#pick span,.small{font-size:14px;color:var(--soft)}
+#file{position:absolute;width:1px;height:1px;opacity:0}#file:focus-visible+#pick{outline:3px solid var(--sun);outline-offset:3px}
+label.f{display:grid;gap:5px;font-weight:600;font-size:15px}
+input[type=text],textarea,select{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400;font-size:16px}
+textarea{min-height:104px;resize:vertical}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.go{min-height:48px;padding:10px 22px;border:0;border-radius:12px;background:var(--sun);color:#10163d;font-weight:700;cursor:pointer}.go:disabled{opacity:.45;cursor:default}
+.plain{min-height:44px;padding:8px 14px;border:1.5px solid currentColor;border-radius:12px;background:none;cursor:pointer}
+#say{min-height:96px;padding-block:6px 10px;display:grid;align-content:end;gap:6px}
+#say .now{font-size:clamp(19px,2.6vw,27px);line-height:1.3;max-width:38em;text-wrap:pretty}#say span{font-size:15px;opacity:.9}
+#hills{display:block;width:100%;height:clamp(210px,34vw,350px);cursor:pointer;touch-action:pan-y}
+#hills text{font-size:13px;fill:#10163d;pointer-events:none}
+main{display:flex;flex-direction:column}main>*{order:1}#other.after{order:0}#other.after~#story{order:-2}#other.after~#rate{order:-1}#other>p{margin-top:8px}#ask,#otherbox{margin-top:18px}
+.sec{padding-block:clamp(26px,4vw,52px)}
+#wait{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px 56px}
+#bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:14px 0 8px}#bar i{display:block;height:100%;width:0;background:var(--h1);transition:width .5s}
+form,.stackd{display:grid;gap:16px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#big{font-size:clamp(18px,2.2vw,22px);line-height:1.55;max-width:44em;margin-top:12px}
+audio{width:100%;margin-top:18px}
+#parts{list-style:none;margin:22px 0 0;padding:0;border-top:1.5px solid var(--line)}
+#parts li{display:grid;grid-template-columns:11em minmax(0,1fr) auto;gap:4px 20px;align-items:center;padding:12px;border-bottom:1.5px solid var(--line)}#parts li.on{background:var(--sel)}
+#parts .t{background:none;border:0;padding:6px 0;min-height:44px;text-align:start;cursor:pointer;font-weight:700}#parts .t small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.pick2{display:flex;gap:6px}.pick2 button,.fit button{min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:10px;background:none;cursor:pointer;white-space:nowrap}
+[aria-pressed=true].y{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fit{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rate{background:var(--h1);color:#10163d}#rate .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px}
+#rate .fit button{border-color:#10163d;font-weight:700}#rate .y[aria-pressed=true]{background:#10163d;color:#fff}#rate textarea{background:#fff;color:#10163d;border-color:#10163d}
+#otherbox,#num{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 56px;margin-top:18px}
+dl{margin:0;display:grid;align-content:start;grid-template-columns:7em minmax(0,1fr);gap:8px 16px}dt{color:var(--soft)}dd{margin:0}
+.ax{display:grid;grid-template-columns:11em minmax(0,1fr);gap:3px 14px;align-items:center;font-size:14px}.ax i{position:relative;height:14px;background:linear-gradient(var(--line),var(--line)) 50%/1.5px 100% no-repeat}.ax i b{position:absolute;top:2px;bottom:2px;background:var(--h1);border-radius:3px}
+details{margin-top:24px}summary{cursor:pointer;min-height:44px;font-weight:600;display:list-item;padding-top:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:420px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:14px}
+.err{color:var(--bad);font-weight:600}[hidden]{display:none!important}
+@media(max-width:760px){#top,#wait,#rate .in,#otherbox,#num{grid-template-columns:minmax(0,1fr)}#parts li{grid-template-columns:minmax(0,1fr) auto}#parts .t{grid-column:1}#parts .s{grid-row:2;grid-column:1/-1}#parts .pick2{grid-column:2;grid-row:1}.two{grid-template-columns:1fr}.ax{grid-template-columns:9em minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="sky">
+  <header class="in"><b data-s="name"></b><div id="langs" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="zh" lang="zh">中文</button><button data-l="ja" lang="ja">日本語</button></div></header>
+  <div id="top" class="in">
+    <div><h1 data-s="title"></h1><p data-s="intro"></p></div>
+    <div id="drop">
+      <input type="file" id="file" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.flac,.ogg"><label id="pick" for="file"><b data-s="choose"></b><span data-s="limits"></span></label>
+      <label class="f" id="codebox" hidden><span data-s="code"></span><input type="text" id="code" autocomplete="off"></label>
+      <p class="small" data-s="privacy"></p><p class="err" id="err" role="alert" hidden></p>
+    </div>
+  </div>
+  <div id="say" class="in" aria-live="polite"><span id="which"></span><p class="now" id="line"></p></div>
+  <svg id="hills" role="img"></svg>
+</div>
+
+<main>
+<section id="listen" class="sec in" hidden><div id="wait">
+  <div><h2 data-s="listening"></h2><div id="bar"><i></i></div><p id="step" role="status"></p><div id="while"></div></div>
+  <form id="own"><h2 data-s="your"></h2><p class="small" data-s="yourhint"></p>
+    <label class="f"><span data-s="see"></span><textarea id="ownimage" maxlength="3000"></textarea></label>
+    <div class="two"><label class="f"><span data-s="song"></span><input type="text" id="songtitle" maxlength="200"></label><label class="f"><span data-s="you"></span><input type="text" id="you" maxlength="60" autocomplete="nickname"></label></div>
+    <div class="fit" id="known" role="group"><span data-s="know"></span><button type="button" class="y" data-v="yes" data-s="yes"></button><button type="button" class="y" data-v="no" data-s="no"></button></div>
+    <div class="row"><button class="go" id="reveal" disabled data-s="show"></button><span class="small" id="notyet" data-s="notyet"></span></div>
+  </form></div></section>
+
+<section id="other" class="sec in" hidden><h2 data-s="other"></h2><p data-s="otherhint" style="max-width:70ch"></p>
+  <div class="row" id="ask" hidden><button class="go" id="claude" data-s="claude"></button><span id="asking" role="status"></span></div>
+  <div id="otherbox"><div class="stackd"><div class="row"><button class="go" id="deepseek" data-s="ds" hidden></button><button class="go" id="copy" data-s="copy"></button><span id="copied" role="status"></span></div><p id="dsing" role="status" hidden></p><label class="f"><span data-s="model"></span><input type="text" id="model" maxlength="60" placeholder="GPT, DeepSeek, Qwen, Gemini, Claude"></label></div>
+  <div class="stackd"><label class="f"><span data-s="paste"></span><textarea id="paste" maxlength="20000"></textarea></label><div class="row"><button class="go" id="use" data-s="use"></button></div><p class="err" id="badpaste" role="alert" hidden data-s="badpaste"></p></div></div></section>
+
+<section id="story" class="sec in"><h2 id="storyhead"></h2><p id="big"></p><p class="small" id="reading" style="max-width:65ch"></p><audio id="audio" controls hidden></audio><ol id="parts"></ol></section>
+
+<section id="rate" class="sec" hidden><div class="in">
+  <div class="stackd"><h2 data-s="fits"></h2><div class="fit" id="fit" role="group"><button type="button" class="y" data-v="yes" data-s="fyes"></button><button type="button" class="y" data-v="partly" data-s="fpart"></button><button type="button" class="y" data-v="no" data-s="fno"></button></div><p data-s="partsask"></p></div>
+  <div class="stackd"><label class="f"><span data-s="comment"></span><textarea id="comment" maxlength="3000"></textarea></label><div class="row"><button class="go" id="save" data-s="save"></button><button class="plain" id="again" data-s="again"></button></div><p id="saved" role="status"></p><textarea id="answer" readonly hidden></textarea></div>
+</div></section>
+
+<section class="sec in"><h2 data-s="measured"></h2><div id="num"><dl id="facts"></dl><div><div id="axes" class="stackd" style="gap:4px"></div><p class="small" style="margin-top:8px" data-s="axnote"></p></div></div><details><summary data-s="raw"></summary><pre id="raw"></pre></details></section>
+<p class="small in" style="margin-block:2rem">Models: <a href="https://zenodo.org/records/3987831" target="_blank" rel="noopener">PANNs Cnn14</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). <a href="https://essentia.upf.edu/models.html" target="_blank" rel="noopener">MAEST styles</a>, Music Technology Group, UPF Barcelona (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>), and <a href="https://zenodo.org/records/8378278" target="_blank" rel="noopener">CLAP 2023</a>, Microsoft (<a href="https://creativecommons.org/licenses/by/3.0/us/" target="_blank" rel="noopener">CC BY 3.0 US</a>), and <a href="https://github.com/spotify/basic-pitch" target="_blank" rel="noopener">Basic Pitch</a>, copyright 2022 Spotify AB (<a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>). <a href="https://github.com/deezer/spleeter" target="_blank" rel="noopener">Spleeter</a>, Deezer (MIT), takes the voice out.</p>
+</main>
+
+<script>
+{
+const S={
+en:{ds:"Write it with DeepSeek",dsasking:"DeepSeek is writing. This can take a few minutes.",dsfail:"DeepSeek can't answer right now. Try again later, or copy the question into a chat.",dslimit:"The limit for stories is reached. Try again later, or copy the question into a chat.",otherhint2:"The page has measured your song. Now a language model writes the story from the measurements. Let DeepSeek write it here, or copy the question, paste it into any chat you like, then paste its whole answer here.",pictures:"Picture words",grand:"Grandeur",grander:"grander than #% of mixed pieces",origin:"Origin",east:"sounds like a traditional East Asian recording",like:"like #",start:"Starting up",claude:"Let Claude write it here",asking:"Claude is writing. This can take a minute.",noclaude:"Claude can't answer here right now. Use a chat instead.",byhand:"Copy this text and send it to the friend who gave you this link.",e_load:"The tools could not be loaded. Check your connection and try again.",e_mem:"Something went wrong while measuring. Please try again on a computer with Chrome or Edge.",load:"Loading the tools, first time only",name:"Song landscape",title:"What does your song look like?",intro:"Give it a song. Signal processing finds where the music changes and how each part sounds. A language model turns that into a story, and you say whether it fits.",choose:"Choose a song, or drop it here",limits:"MP3, M4A, WAV or MP4, up to 10 minutes and 60 MB",code:"Access code",privacy:"Your song is deleted right after it is measured. Your answers are saved for a student project.",example:"Example: secret base, a cover version",listening:"Listening to your song",your:"First, what do you see?",yourhint:"Write it before you read the story, so the story can't change your picture. You can listen to the song while you wait.",see:"The scene and the feeling",song:"Song title (optional)",you:"Your nickname (optional)",know:"Did you know this song before?",yes:"Yes",no:"No",show:"Show me the result",notyet:"The measuring isn't finished yet.",story:"The story it wrote",fits:"Does the story fit the song?",fyes:"It fits",fpart:"Partly",fno:"It doesn't fit",partsask:"You can also mark single parts in the list above.",comment:"What is right or wrong about it?",save:"Save my answer",again:"Try another song",saved:"Saved. Thank you!",measured:"What the pipe measured",axnote:"The middle line is the average of 100 mixed pieces. Bars to the right mean more, bars to the left mean less.",raw:"The full text the language model reads",waiting:"Waiting. Songs ahead of yours: ",upload:"Sending the song",read:"Reading the file",cut:"Finding where the music changes",measure:"Measuring every part",storystep:"Writing the story",done:"Ready",type:"Type",inst:"Instruments",voice:"Voice",mood:"Mood words",tempo:"Speed",key:"Key",bpm:" beats per minute, maybe double or half",nostory:"There is no story yet. Get one above, then it appears here part by part.",e_code:"The access code is wrong.",e_busy:"Too many songs right now. Please try again later.",e_size:"The file is too large. The limit is 60 MB.",e_fail:"This file could not be measured. Try another format, such as MP3, with at least 20 seconds of music.",e_net:"The connection was lost. Please try again.",other:"Get the story",otherhint:"The page has measured your song. Now a language model writes the story from the measurements. Copy the question, paste it into any chat you like, then paste its whole answer here.",copy:"Copy the question",copied:"Copied",nocopy:"Copying was blocked. Copy the full text at the bottom of the page instead.",model:"Which model is it?",paste:"Its answer",use:"Show this story",badpaste:"This answer can't be read. It needs the whole answer, with one sentence for every part.",yourparts:"The parts of your song",demo:"This is a design preview, so it can't measure songs yet. You can try the steps with the example.",roles:{opening:"opening",rise:"rise",climax:"climax",transition:"transition","falling back":"falling back",ending:"ending","climax goes on":"climax goes on",even:"even"},pfit:"Fits",pno:"Doesn't",ax:null},
+zh:{ds:"让 DeepSeek 写",dsasking:"DeepSeek 正在写，可能需要几分钟。",dsfail:"DeepSeek 现在无法回答。请稍后再试，或把问题复制到聊天模型里。",dslimit:"故事数量已达上限。请稍后再试，或把问题复制到聊天模型里。",otherhint2:"页面已经测量好了你的歌。接下来由语言模型根据测量结果写故事。可以让 DeepSeek 直接在这里写；也可以复制问题，粘贴到任何一个聊天模型里，再把它的完整回答粘贴回来。",pictures:"画面词",grand:"宏大感",grander:"比 #% 的各类乐曲更宏大",origin:"来源",east:"听起来像东亚传统音乐录音",like:"与 # 相似",start:"正在启动",claude:"让 Claude 在这里写",asking:"Claude 正在写，可能需要一分钟。",noclaude:"Claude 现在无法在这里回答，请改用聊天模型。",byhand:"请复制这段文字，发给给你这个链接的朋友。",e_load:"工具加载失败。请检查网络后再试。",e_mem:"测量时出错了。请在电脑上用 Chrome 或 Edge 再试一次。",load:"正在加载工具（只有第一次需要）",name:"歌的风景",title:"你的歌，长什么样？",intro:"给它一首歌。信号处理会找出音乐在哪里变化、每一段听起来怎样，语言模型再把这些写成一个故事。最后由你来说，这个故事贴不贴。",choose:"选一首歌，或把文件拖到这里",limits:"MP3、M4A、WAV 或 MP4，最长 10 分钟，最大 60 MB",code:"访问码",privacy:"歌曲测量完会立刻删除。你的回答会保存下来，用于一个学生课题。",example:"示例：secret base（翻唱版）",listening:"正在听你的歌",your:"先说说，你看到了什么？",yourhint:"请在看故事之前写，这样故事不会影响你的画面。等待时可以听这首歌。",see:"画面和感觉",song:"歌名（可不填）",you:"昵称（可不填）",know:"你以前听过这首歌吗？",yes:"听过",no:"没听过",show:"看结果",notyet:"还没有测量完。",story:"它写的故事",fits:"这个故事贴合这首歌吗？",fyes:"贴合",fpart:"部分贴合",fno:"不贴合",partsask:"你也可以在上面的列表里给每一段打分。",comment:"哪里对，哪里不对？",save:"保存我的回答",again:"再试一首",saved:"已保存，谢谢！",measured:"程序测到了什么",axnote:"中线是 100 首不同乐曲的平均值。向右表示更多，向左表示更少。",raw:"语言模型读到的完整文字",waiting:"排队中，前面还有几首：",upload:"正在上传",read:"正在读取文件",cut:"正在找音乐变化的地方",measure:"正在测量每一段",storystep:"正在写故事",done:"好了",type:"类型",inst:"乐器",voice:"人声",mood:"情绪词",tempo:"速度",key:"调",bpm:" 拍/分钟，实际可能是两倍或一半",nostory:"还没有故事。请先在上面得到一个，它会按段落显示在这里。",e_code:"访问码不对。",e_busy:"现在歌曲太多了，请稍后再试。",e_size:"文件太大，上限是 60 MB。",e_fail:"这个文件无法测量。请换一种格式（例如 MP3），并且至少有 20 秒音乐。",e_net:"连接断开了，请再试一次。",other:"得到故事",otherhint:"页面已经测量好了你的歌。接下来由语言模型根据测量结果写故事。复制问题，粘贴到任何一个聊天模型里，再把它的完整回答粘贴回来。",copy:"复制问题",copied:"已复制",nocopy:"无法复制。请改为复制页面底部的完整文字。",model:"这是哪个模型？",paste:"它的回答",use:"显示这个故事",badpaste:"读不出这个回答。需要完整的回答，并且每一段都有一句话。",yourparts:"你的歌的各个部分",demo:"这是设计预览，还不能测量歌曲。你可以用示例走一遍流程。",roles:{opening:"开头",rise:"渐强",climax:"高潮",transition:"过渡","falling back":"回落",ending:"结尾","climax goes on":"高潮延续",even:"平稳"},singer:{"female or young voice":"女声或童声","male voice":"男声","no clear singer":"没有明显的歌手","male or female not clear":"男女不明显"},pfit:"贴合",pno:"不贴",ax:["稳定节拍","每秒音符数","鼓点","起音锐利","短音","饱满","强弱变化","明亮","低音","五声音阶","大调（左为小调）","重复","旋律移动","回声","立体声宽度"]},
+ja:{ds:"DeepSeekに書いてもらう",dsasking:"DeepSeekが書いています。数分かかることがあります。",dsfail:"今はDeepSeekが答えられません。後でもう一度試すか、質問をチャットにコピーしてください。",dslimit:"物語の数が上限に達しました。後でもう一度試すか、質問をチャットにコピーしてください。",otherhint2:"曲の測定が終わりました。次に、言語モデルが測定結果から物語を書きます。ここでDeepSeekに書いてもらうか、質問をコピーして好きなチャットに貼り付け、返ってきた回答全体をここに貼ってください。",pictures:"景色の言葉",grand:"壮大さ",grander:"さまざまな曲の#%より壮大",origin:"由来",east:"東アジアの伝統音楽の録音のように聞こえます",like:"# と似ている",start:"起動しています",claude:"ここでClaudeに書いてもらう",asking:"Claudeが書いています。1分ほどかかることがあります。",noclaude:"今はここでClaudeを使えません。チャットをお使いください。",byhand:"この文章をコピーして、リンクをくれた友だちに送ってください。",e_load:"道具を読み込めませんでした。接続を確認して、もう一度お試しください。",e_mem:"測定中に問題が起きました。パソコンのChromeかEdgeでもう一度お試しください。",load:"道具を読み込んでいます（初回のみ）",name:"歌の風景",title:"その曲、どんな景色？",intro:"曲を一つ選んでください。信号処理が、音楽の変わり目と各部分の音の特徴を調べます。それを言語モデルが物語にするので、曲に合っているかを教えてください。",choose:"曲を選ぶか、ここにドロップ",limits:"MP3、M4A、WAV、MP4。10分、60 MBまで",code:"アクセスコード",privacy:"曲は測定が終わるとすぐに削除されます。回答は学生の課題のために保存されます。",example:"例：secret base（カバー版）",listening:"曲を聴いています",your:"まず、何が見えますか？",yourhint:"物語に影響されないように、読む前に書いてください。待つ間に曲を聴けます。",see:"情景と気持ち",song:"曲名（任意）",you:"ニックネーム（任意）",know:"この曲を知っていましたか？",yes:"はい",no:"いいえ",show:"結果を見る",notyet:"測定はまだ終わっていません。",story:"できあがった物語",fits:"物語は曲に合っていますか？",fyes:"合っている",fpart:"一部合っている",fno:"合っていない",partsask:"上のリストで、部分ごとに評価することもできます。",comment:"どこが合っていて、どこが違いますか？",save:"回答を保存",again:"別の曲を試す",saved:"保存しました。ありがとうございます！",measured:"プログラムが測ったもの",axnote:"中央の線は、さまざまな100曲の平均です。右は多い、左は少ないという意味です。",raw:"言語モデルが読む全文",waiting:"順番待ちです。前にある曲の数：",upload:"曲を送っています",read:"ファイルを読んでいます",cut:"音楽の変わり目を探しています",measure:"各部分を測っています",storystep:"物語を書いています",done:"できました",type:"種類",inst:"楽器",voice:"声",mood:"気分の言葉",tempo:"速さ",key:"調",bpm:" 拍/分（実際は2倍か半分のことも）",nostory:"まだ物語がありません。上で物語をもらうと、ここに部分ごとに表示されます。",e_code:"アクセスコードが違います。",e_busy:"今は曲が多すぎます。後でもう一度お試しください。",e_size:"ファイルが大きすぎます。上限は60 MBです。",e_fail:"このファイルは測定できませんでした。MP3など別の形式で、20秒以上の曲をお試しください。",e_net:"接続が切れました。もう一度お試しください。",other:"物語をもらう",otherhint:"曲の測定が終わりました。次に、言語モデルが測定結果から物語を書きます。質問をコピーして好きなチャットに貼り付け、返ってきた回答全体をここに貼ってください。",copy:"質問をコピー",copied:"コピーしました",nocopy:"コピーできませんでした。ページ下部の全文をコピーしてください。",model:"どのモデルですか？",paste:"その回答",use:"この物語を表示",badpaste:"この回答は読み取れません。部分ごとに一文ずつある、回答全体が必要です。",yourparts:"曲の各部分",demo:"これはデザインのプレビューなので、まだ曲を測れません。例を使って流れを試せます。",roles:{opening:"はじまり",rise:"盛り上がり",climax:"クライマックス",transition:"つなぎ","falling back":"落ち着き",ending:"おわり","climax goes on":"クライマックスの続き",even:"一定"},singer:{"female or young voice":"女性または子どもの声","male voice":"男性","no clear singer":"はっきりした歌手はいない","male or female not clear":"男女ははっきりしない"},pfit:"合う",pno:"違う",ax:["安定した拍","毎秒の音の数","ドラム","鋭い立ち上がり","短い音","厚み","強弱の幅","明るさ","低音","五音音階","長調（左は短調）","くり返し","旋律の動き","残響","ステレオの広がり"]}};
+const kinds=w=>[...(w.style||[]).slice(0,4),...w.type.slice(0,w.style&&w.style.length?2:4)].map(q=>q[0]).filter((q,i,a)=>a.indexOf(q)==i).join(", "),$=i=>document.getElementById(i),mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const clock=s=>{s=Math.max(0,s);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")};
+let lang="en",res=null,example=null,id=0,worker=null,sample=null,cur=0,play=0,marks=[],fit="",known="",share=0,last=null,ready=null,wantsCode=false;
+const nav=(navigator.language||"en").slice(0,2);if(S[nav])lang=nav;try{lang=localStorage.getItem("lang")||lang}catch{}
+if(!S[lang])lang="en";
+const T=k=>S[lang][k],role=r=>{const m=/^(.*?)( \d)?$/.exec(r);return (T("roles")[m[1]]||m[1])+(m[2]||"")};
+const NS="http://www.w3.org/2000/svg",sv=(p,t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e};
+
+function draw(){
+  const g=$("hills"),W=g.clientWidth,H=g.clientHeight;g.replaceChildren();if(!res||!W)return;
+  const E=res.energy,n=E.length,P=res.parts,floor=H-30,hi=Math.max(...E),lo=Math.max(Math.min(...E),hi-3.2),x=s=>s/res.length*W;
+  const at0=(k,w)=>{let a=0,b=0;for(let i=-w;i<=w;i++){const v=E[Math.min(n-1,Math.max(0,k+i))],q=Math.exp(-(i*i)/(w*w/3+.1));a+=q*Math.max(lo,v);b+=q}return (a/b-lo)/(hi-lo+.01)},wait=!$("listen").hidden,sm=(k,w)=>{if(wait)return .22+.07*Math.sin(k/n*9+w)+.04*Math.sin(k/n*23+w*2);const f=Math.floor(k);return at0(f,w)*(1-k+f)+at0(f+1,w)*(k-f)};
+  const top=(k,w,h,b)=>floor-b-sm(k,w)*h;
+  const area=(a,b,w,h,base)=>{let d=`M${x(a)} ${H}`;for(let s=a;s<=b+.01;s+=Math.max(.5,(b-a)/80))d+=`L${x(s).toFixed(1)} ${top(s/res.length*(n-1),w,h,base).toFixed(1)}`;return d+`L${x(b)} ${top(b/res.length*(n-1),w,h,base).toFixed(1)}L${x(b)} ${H}Z`};
+  if(wait)play=share*res.length;const hh=floor*.62,sx=x(play),sy=Math.max(26,top(play/res.length*(n-1),4,hh,26)-34);
+  sv(g,"circle",{cx:Math.min(W-24,Math.max(24,sx)),cy:sy,r:W<600?18:26,style:"fill:var(--sun)"});
+  sv(g,"path",{d:area(0,res.length,18,hh*.92,46),style:"fill:var(--far)"});sv(g,"path",{d:area(0,res.length,9,hh*.9,34),style:"fill:var(--mid)"});
+  if(wait){sv(g,"path",{d:area(0,res.length,3,hh,18),style:"fill:var(--h0)"});return}
+  const es=P.map(p=>p.energy),m0=Math.max(Math.min(...es),-1),m1=Math.max(...es);
+  P.forEach((p,i)=>{const q=Math.round(100*Math.min(1,Math.max(0,(p.energy-m0)/(m1-m0+.01)))),a=Math.max(0,p.start),b=i==P.length-1?res.length:p.end,w=x(b)-x(a);
+    const e=sv(g,"path",{d:area(a,b,3,hh,18),style:`fill:color-mix(in oklab,var(--h1) ${q}%,var(--h0));stroke:var(--sky);stroke-width:${i==cur?0:1}`});sv(e,"title",{},role(p.role)+" "+clock(p.start));
+    if(i==cur)sv(g,"rect",{x:x(a),y:H-7,width:w,height:7,style:"fill:var(--sun)"});
+    const l=role(p.role),cjk=/[\u3000-\u9fff]/.test(l);if(w>l.length*(cjk?14:7.4)+14)sv(g,"text",{x:x(a)+8,y:H-32,style:"font-weight:700"},l);if(w>40)sv(g,"text",{x:x(a)+8,y:H-14},clock(p.start))});
+}
+const tale=()=>res==example?example.stories[lang]:res.story;
+function select(i,seek){cur=i;const p=res.parts[i];if(seek){play=Math.max(0,p.start);const a=$("audio");if(!a.hidden){a.currentTime=play+(res.offset||0)+.05}}
+  $("which").textContent=(id?"":T("example")+(lang=="en"?", ":"，"))+clock(p.start)+" "+role(p.role);$("line").textContent=(tale()||{parts:[]}).parts[i]||"";[...$("parts").children].forEach((l,k)=>l.classList.toggle("on",k==i));draw()}
+$("hills").onclick=e=>{if(!res||$("listen").hidden==false)return;const s=(e.offsetX/$("hills").clientWidth)*res.length;select(Math.max(0,res.parts.findIndex(p=>s<p.end)),1)};
+$("audio").ontimeupdate=()=>{if(!res||!$("listen").hidden)return;play=Math.min(res.length,Math.max(0,$("audio").currentTime-(res.offset||0)));let k=res.parts.findIndex(p=>play<p.end);if(k<0)k=res.parts.length-1;k!=cur?select(k):draw()};
+
+function show(){
+  const mine=!!id;$("storyhead").textContent=id?T(res.story?"story":"yourparts")+(res.model?" ("+res.model+")":""):T("example");const st=tale();$("big").textContent=st?st.image:T("nostory");$("reading").textContent=st&&st.reading||"";
+  $("parts").replaceChildren(...res.parts.map((p,i)=>{const l=mk("li"),t=mk("button","t",role(p.role));t.append(mk("small","",clock(p.start)+" – "+clock(p.end)));if(p.like!=null)t.append(mk("small","",T("like").replace("#",clock(res.parts[p.like].start))));t.onclick=()=>select(i,1);l.append(t,mk("p","s",st?st.parts[i]:""));
+    if(mine&&res.story){const b=mk("div","pick2");for(const [v,k] of [["yes","pfit"],["no","pno"]]){const q=mk("button","y",T(k));q.setAttribute("aria-pressed",marks[i]==v);q.onclick=()=>{marks[i]=marks[i]==v?"":v;show()};b.append(q)}l.append(b)}return l}));
+  const w=res.whole,F=[["type",kinds(w)],["inst",w.instruments.slice(0,5).map(q=>q[0]).join(", ")],["voice",(T("singer")||{})[w.singer.label]||w.singer.label],["mood",w.mood.map(q=>q[0]).join(", ")],...(w.pictures&&w.pictures.length?[["pictures",w.pictures.map(q=>q[0]).join(", ")]]:[]),...(w.grand!=null?[["grand",T("grander").replace("#",Math.round(100*w.grand))]]:[]),...(w.east>.5?[["origin",T("east")]]:[]),["tempo",Math.round(w.tempo)+T("bpm")],["key",w.key]];
+  $("facts").replaceChildren(...F.flatMap(([k,v])=>[mk("dt","",T(k)),mk("dd","",v)]));
+  $("axes").replaceChildren(...Object.entries(w.axes).map(([k,v],i)=>{const r=mk("div","ax"),b=mk("b"),t=mk("i"),q=Math.min(3,Math.abs(v))/6*100;b.style.width=q+"%";b.style.left=(v<0?50-q:50)+"%";t.append(b);t.title=v.toFixed(1);r.append(mk("span","",T("ax")?T("ax")[i]:k),t);return r}));
+  $("raw").textContent=res.prompt||res.text||"";$("raw").parentElement.hidden=!res.text;$("rate").hidden=!mine||!res.story;$("other").hidden=!id;$("other").classList.toggle("after",!!res.story);select(cur)}
+function words(){document.documentElement.lang=lang;document.querySelectorAll("[data-s]").forEach(e=>e.textContent=T(e.dataset.s));document.querySelectorAll("#langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==lang));$("hills").setAttribute("aria-label",T("name"));if(last)step(last);if(res)show();
+  document.querySelectorAll("#fit button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==fit));document.querySelectorAll("#known button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v==known))}
+document.querySelectorAll("#langs button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("lang",lang)}catch{}words()});
+document.querySelectorAll("#fit button").forEach(b=>b.onclick=()=>{fit=fit==b.dataset.v?"":b.dataset.v;words()});
+document.querySelectorAll("#known button").forEach(b=>b.onclick=()=>{known=known==b.dataset.v?"":b.dataset.v;words()});
+const fail=k=>{$("err").textContent=T(k);$("err").hidden=false;$("listen").hidden=true;$("top").hidden=false;$("story").hidden=false;$("say").hidden=false;$("audio").hidden=true;id=0;last=null;if(example){res=example;cur=4;play=res.parts[4].start;show()}};
+const at={upload:[0,.08],waiting:[.08,0],read:[.08,.02],cut:[.1,.4],measure:[.5,.3],story:[.82,.12],done:[1,0]};
+function step(j){last=j;const [a,b]=at[j.step]||[0,0];share=a+b*(j.share||0);document.querySelector("#bar i").style.width=100*share+"%";draw();$("step").textContent=T(j.step=="story"?"storystep":j.step)+(j.step=="waiting"?j.ahead||0:"");$("reveal").disabled=!ready;$("notyet").hidden=!!ready}
+function begin(){ready=null;marks=[];fit="";known="";$("err").hidden=true;$("top").hidden=true;$("say").hidden=true;for(const i of ["story","rate","other","answer"])$(i).hidden=true;$("listen").hidden=false;for(const i of ["ownimage","songtitle","comment","model","paste"])$(i).value="";$("saved").textContent=$("copied").textContent=$("asking").textContent="";dsay();$("deepseek").disabled=false;words();scrollTo(0,0)}
+async function poll(){const mine=id;try{const r=await fetch("api/songs/"+id);if(!r.ok)throw 0;const j=await r.json();if(id!=mine)return;if(j.step=="failed")return fail("e_fail");
+  if(j.step=="done"){ready=j.result;ready.prompt=ready.prompts[lang];if(ready.story)ready.model=ready.story_model||""}step(j);poll.miss=0;if(!ready)setTimeout(poll,1000)}catch{if(id==mine){if(++poll.miss>8)fail("e_net");else setTimeout(poll,2500)}}}
+function send(f){if(!f)return;if(f.size>60*1024*1024)return fail("e_size");const mine=++runs;id=-mine;$("audio").src=URL.createObjectURL(f);$("audio").hidden=true;$("while").replaceChildren($("audio"));$("audio").hidden=false;begin();$("songtitle").value=f.name.replace(/\.\w+$/,"");step({step:"upload",share:0});
+  const x=new XMLHttpRequest;x.open("POST","api/songs?lang="+lang);x.setRequestHeader("X-Code",encodeURIComponent($("code").value.trim()));x.upload.onprogress=e=>{if(mine==runs)step({step:"upload",share:e.loaded/e.total})};x.onerror=()=>{if(mine==runs)fail("e_net")};
+  x.onload=()=>{if(mine!=runs||id!=-mine)return;if(x.status!=200)return fail({403:"e_code",413:"e_size",429:"e_busy"}[x.status]||"e_net");id=JSON.parse(x.responseText).id;poll.miss=0;poll()};x.send(f)}
+let runs=0;
+$("file").onchange=e=>{send(e.target.files[0]);e.target.value=""};
+for(const v of ["dragover","dragleave","drop"])$("pick").addEventListener(v,e=>{e.preventDefault();$("pick").classList.toggle("over",v=="dragover");if(v=="drop")send(e.dataTransfer.files[0])});
+$("own").onsubmit=e=>{e.preventDefault();if(!ready)return;res=ready;cur=0;play=0;last=null;$("story").insertBefore($("audio"),$("parts"));$("listen").hidden=true;$("story").hidden=false;$("say").hidden=false;show();scrollTo(0,0)};
+const tell=()=>{const w=res.whole,L=["SONG LANDSCAPE ANSWER","question version: 20","name: "+$("you").value,"song: "+$("songtitle").value,"knew the song: "+known,"own image: "+$("ownimage").value,"language model: "+res.model,"story fits: "+fit,"parts: "+res.parts.map((p,i)=>clock(p.start)+" "+p.role+" "+(marks[i]||"-")).join(", "),"comment: "+$("comment").value,...(res.story.reading?["reading: "+res.story.reading]:[]),"story: "+res.story.image,...res.story.parts.map((t,i)=>"  "+clock(res.parts[i].start)+" "+t),"measured: "+kinds(w)+" | "+(w.pictures||[]).map(q=>q[0]).join(", ")+" | grandeur "+Math.round(100*(w.grand||0))+" | east asian "+(w.east||0)+" | "+w.singer.label+" | "+w.key+" | "+Math.round(w.tempo)+" bpm | "+Object.entries(w.axes).map(([k,v])=>k+" "+v.toFixed(1)).join(", ")];return L.join("\n")};
+$("save").onclick=async()=>{$("save").disabled=true;try{const r=await fetch("api/songs/"+id+"/answer",{method:"POST",body:JSON.stringify({name:$("you").value,title:$("songtitle").value,known,own:$("ownimage").value,fit,parts:res.parts.map((_,i)=>marks[i]||""),comment:$("comment").value,model:res.model||"",story:res.pasted?res.story:null,written:!!res.written})});if(!r.ok)throw 0;$("saved").textContent=T("saved")}catch{$("saved").textContent=T("e_net")}finally{$("save").disabled=false}};
+const plain=v=>typeof v=="string"?v.replace(/&#0*39;|&#x0*27;|&apos;/gi,"'").replace(/&quot;|&#0*34;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&amp;/gi,"&"):Array.isArray(v)?v.map(plain):v&&typeof v=="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,plain(x)])):v;
+function story(t,model){let a;try{a=plain(JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1)));if(!a.image||!Array.isArray(a.parts)||a.parts.length!=res.parts.length)return false}catch{return false}
+  res.story={type:String(a.type||""),reading:String(a.reading||""),image:String(a.image),parts:a.parts.map(String)};res.model=model;res.pasted=true;res.written=false;dsay();marks=[];fit="";$("comment").value=$("saved").textContent=$("paste").value=$("copied").textContent=$("asking").textContent="";$("answer").hidden=true;$("badpaste").hidden=true;words();$("story").scrollIntoView();return true}
+$("claude").onclick=async()=>{const mine=id;$("claude").disabled=true;$("asking").textContent=T("asking");try{const a=await sample(res.prompt,{model:"claude-opus-5-6",modelTier:"complex"});if(id==mine&&!story(a.text,"Claude "+((a.modelApplied&&a.modelApplied.model)||a.modelApplied||"")))throw Error("format")}catch(e){console.warn(e.code||e.message);if(id==mine)$("asking").textContent=T("noclaude")}finally{$("claude").disabled=false}};
+(async()=>{try{sample=await window.claude?.use("sample")}catch{}$("ask").hidden=!sample})();
+const dsay=k=>{$("dsing").textContent=k?T(k):"";$("dsing").className=k&&k!="dsasking"?"err":"";$("dsing").hidden=!k};
+$("deepseek").onclick=async()=>{const mine=id,mr=res;$("deepseek").disabled=true;dsay("dsasking");let k="dsfail";try{const r=await fetch("api/songs/"+mine+"/story",{method:"POST",headers:{"X-Code":encodeURIComponent($("code").value.trim())},body:JSON.stringify({language:lang})});if(!r.ok){k={403:"e_code",429:"dslimit"}[r.status]||k;throw 0}
+  for(let miss=0;id==mine;){await new Promise(f=>setTimeout(f,2000));let j;try{const q=await fetch("api/songs/"+mine+"/story");if(!q.ok)throw 0;j=await q.json();miss=0}catch{if(++miss>8)throw 0;continue}
+    if(id!=mine)return;if(j.state=="failed")throw 0;if(j.state=="done"){if(!story(JSON.stringify(j.story),j.model))throw 0;mr.written=true;break}}}catch{if(id==mine)dsay(k)}finally{if(id==mine)$("deepseek").disabled=false}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(res.prompt);$("copied").textContent=T("copied")}catch{$("copied").textContent=T("nocopy")}};
+$("use").onclick=()=>{if(!story($("paste").value,$("model").value.trim()||"?"))$("badpaste").hidden=false};
+$("again").onclick=()=>{$("story").insertBefore($("audio"),$("parts"));id=0;res=example;cur=4;play=example.parts[4].start;marks=[];fit="";known="";for(const i of ["ownimage","songtitle","comment"])$(i).value="";$("audio").pause();$("audio").hidden=true;$("top").hidden=false;keep();words();scrollTo(0,0)};
+fetch("api/info").then(r=>r.json()).then(i=>{$("codebox").hidden=!i.code;if(i.deepseek){$("deepseek").hidden=false;document.querySelector("[data-s=otherhint]").dataset.s="otherhint2";words()}}).catch(()=>{});
+const kept=["you"],keep=()=>{try{sessionStorage.setItem("form",JSON.stringify(kept.map(i=>$(i).value)))}catch{}};
+try{(JSON.parse(sessionStorage.getItem("form"))||[]).forEach((v,k)=>$(kept[k]).value=v)}catch{}addEventListener("input",keep);
+words();
+(async()=>{example=await (await fetch("example.json")).json();if(!id&&!res){res=example;cur=4;play=example.parts[4].start;show()}
+})();
+const ro=new ResizeObserver(draw);ro.observe($("hills"));
+}
+</script>
+</body>
+</html>
